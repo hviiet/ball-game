@@ -88,20 +88,12 @@ class BallWidget extends StatelessWidget {
       return GameConstants.selectedBallColor;
     }
 
-    if (isInCorrectPosition) {
-      return Colors.green.withOpacity(0.8);
-    }
-
+    // Always return the original ball color, regardless of position
     return ball.color;
   }
 
   Widget _buildBallContent() {
-    // Show a small indicator for correct position
-    if (isInCorrectPosition) {
-      return Icon(Icons.check, color: Colors.white, size: ball.radius * 0.6);
-    }
-
-    // Show selection indicator
+    // Show selection indicator only
     if (ball.isSelected) {
       return Icon(Icons.circle, color: Colors.white, size: ball.radius * 0.8);
     }

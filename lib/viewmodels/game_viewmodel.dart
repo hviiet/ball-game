@@ -47,11 +47,27 @@ class GameViewModel extends ChangeNotifier {
   /// Start the setup phase (show correct configuration)
   void _startSetupPhase() {
     _gameState = _gameState.copyWith(currentPhase: GamePhase.setup);
+
+    // Set all connections as correct during setup phase
+    _setAllConnectionsAsCorrect();
+
     notifyListeners();
 
     Timer(GameConstants.setupPhaseDuration, () {
       _startShufflePhase();
     });
+  }
+
+  /// Set all connections as correct (for setup phase)
+  void _setAllConnectionsAsCorrect() {
+    for (int i = 0; i < _gameState.connections.length; i++) {
+      _gameState.connections[i] = _gameState.connections[i].copyWith(
+        state: conn.ConnectionState.correct,
+      );
+    }
+    _gameState = _gameState.copyWith(
+      correctConnections: _gameState.connections.length,
+    );
   }
 
   /// Start the shuffle phase

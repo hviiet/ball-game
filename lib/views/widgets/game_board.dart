@@ -51,7 +51,7 @@ class GameBoard extends StatelessWidget {
                 painter: ConnectionPainter(
                   connections: connections,
                   ballMap: _createBallMap(),
-                  showConnectionStates: showConnectionStates,
+                  showConnectionStates: _shouldShowConnectionStates(),
                   boardSize: boardSize,
                   originalScreenSize: originalScreenSize,
                 ),
@@ -67,6 +67,12 @@ class GameBoard extends StatelessWidget {
         );
       },
     );
+  }
+
+  bool _shouldShowConnectionStates() {
+    // Show connection states during setup (to show correct configuration)
+    // and during playing phase (to show current state)
+    return currentPhase == GamePhase.setup || currentPhase == GamePhase.playing;
   }
 
   Widget _buildAnimatedBall(Ball ball, Size boardSize) {
