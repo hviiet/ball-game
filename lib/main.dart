@@ -12,18 +12,33 @@ class BallGameApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (context) => GameViewModel(),
-      child: MaterialApp(
-        title: 'Ball Connection Puzzle',
-        theme: ThemeData(
-          primarySwatch: Colors.blue,
-          useMaterial3: true,
-          fontFamily: 'Roboto',
-        ),
-        home: const DifficultyScreen(),
-        debugShowCheckedModeBanner: false,
+    return MaterialApp(
+      title: 'Ball Connection Puzzle',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        useMaterial3: true,
+        fontFamily: 'Roboto',
       ),
+      home: const BallGameProvider(),
+      debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+class BallGameProvider extends StatefulWidget {
+  const BallGameProvider({super.key});
+
+  @override
+  State<BallGameProvider> createState() => _BallGameProviderState();
+}
+
+class _BallGameProviderState extends State<BallGameProvider>
+    with TickerProviderStateMixin {
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (context) => GameViewModel(this),
+      child: const DifficultyScreen(),
     );
   }
 }

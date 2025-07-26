@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../utils/constants.dart';
+import '../viewmodels/game_viewmodel.dart';
 import 'game_screen.dart';
 
-class DifficultyScreen extends StatelessWidget {
+class DifficultyScreen extends StatefulWidget {
   const DifficultyScreen({super.key});
 
+  @override
+  State<DifficultyScreen> createState() => _DifficultyScreenState();
+}
+
+class _DifficultyScreenState extends State<DifficultyScreen>
+    with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -165,8 +173,28 @@ class DifficultyScreen extends StatelessWidget {
   void _startGame(BuildContext context, String difficulty) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => GameScreen(difficulty: difficulty),
+        builder: (context) => GameScreenProvider(difficulty: difficulty),
       ),
+    );
+  }
+}
+
+class GameScreenProvider extends StatefulWidget {
+  final String difficulty;
+
+  const GameScreenProvider({super.key, required this.difficulty});
+
+  @override
+  State<GameScreenProvider> createState() => _GameScreenProviderState();
+}
+
+class _GameScreenProviderState extends State<GameScreenProvider>
+    with TickerProviderStateMixin {
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (context) => GameViewModel(this),
+      child: GameScreen(difficulty: widget.difficulty),
     );
   }
 }

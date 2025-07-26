@@ -11,8 +11,10 @@ class GameViewModel extends ChangeNotifier {
   Timer? _gameTimer;
   Size _boardSize = Size.zero;
   bool _isInitialized = false;
+  final TickerProvider _vsync;
 
-  GameViewModel() : _gameState = GameState(balls: [], connections: []);
+  GameViewModel(this._vsync)
+    : _gameState = GameState(balls: [], connections: []);
 
   // Getters
   GameState get gameState => _gameState;
@@ -110,14 +112,97 @@ class GameViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Swap selected balls
-  void _swapSelectedBalls() {
-    _gameState.swapSelectedBalls();
-    _updateConnectionStates();
+  /// Swap selected balls with animation
+  void _swapSelectedBalls() async {
+    final selected = _gameState.selectedBalls;
+    if (selected.length != 2) return;
 
-    // Check for victory
-    if (_gameState.isWon) {
-      _onGameWon();
+    final ball1 = selected[0];
+    final ball2 = selected[1];
+
+    // Find ball indices
+    final index1 = _gameState.balls.indexWhere((b) => b.id == ball1.id);
+    final index2 = _gameState.balls.indexWhere((b) => b.id == ball2.id);
+
+    if (index1 != -1 && index2 != -1) {
+      // Set up animation controllers
+      final controller1 = AnimationController(
+        duration: GameConstants.swapAnimationDuration,
+        vsync: _vsync,
+      );
+
+      final controller2 = AnimationController(
+        duration: GameConstants.swapAnimationDuration,
+        vsync: _vsync,
+      );
+
+      // Update balls with animation state
+      _gameState.balls[index1] = _gameState.balls[index1].copyWith(
+        targetPosition: ball2.currentPosition,
+        isAnimating: true,
+        animationController: controller1,
+        isSelected: false,
+      );
+
+      _gameState.balls[index2] = _gameState.balls[index2].copyWith(
+        targetPosition: ball1.currentPosition,
+        isAnimating: true,
+        animationController: controller2,
+        isSelected: false,
+      );
+
+      // Start animations
+      controller1.forward();
+      controller2.forward();
+
+      // Listen to animation updates
+      controller1.addListener(() {
+        notifyListeners();
+      });
+
+      controller2.addListener(() {
+        notifyListeners();
+      });
+
+      // Complete the swap when animations finish
+      controller1.addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _completeSwap(index1, controller1);
+        }
+      });
+
+      controller2.addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _completeSwap(index2, controller2);
+        }
+      });
+
+      _gameState = _gameState.copyWith(moveCount: _gameState.moveCount + 1);
+      notifyListeners();
+    }
+  }
+
+  /// Complete the swap after animation
+  void _completeSwap(int ballIndex, AnimationController controller) {
+    final ball = _gameState.balls[ballIndex];
+    if (ball.targetPosition != null) {
+      _gameState.balls[ballIndex] = ball.copyWith(
+        currentPosition: ball.targetPosition!,
+        targetPosition: null,
+        isAnimating: false,
+        animationController: null,
+      );
+    }
+    controller.dispose();
+
+    // Update connection states after both animations complete
+    if (!_gameState.balls.any((b) => b.isAnimating)) {
+      _updateConnectionStates();
+
+      // Check for victory
+      if (_gameState.isWon) {
+        _onGameWon();
+      }
     }
   }
 
@@ -152,6 +237,12 @@ class GameViewModel extends ChangeNotifier {
   /// Restart the game
   void restartGame() {
     _gameTimer?.cancel();
+
+    // Dispose any active animation controllers
+    for (final ball in _gameState.balls) {
+      ball.animationController?.dispose();
+    }
+
     final difficulty = _gameState.difficulty;
     _gameState = GameLogic.generateGame(difficulty, _boardSize);
     _isInitialized = true;
@@ -202,6 +293,12 @@ class GameViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _gameTimer?.cancel();
+
+    // Dispose animation controllers
+    for (final ball in _gameState.balls) {
+      ball.animationController?.dispose();
+    }
+
     super.dispose();
   }
 }

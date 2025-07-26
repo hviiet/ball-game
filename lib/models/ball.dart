@@ -9,6 +9,11 @@ class Ball {
   bool isSelected;
   List<String> connectedBallIds;
 
+  // Animation properties
+  Offset? targetPosition;
+  bool isAnimating;
+  AnimationController? animationController;
+
   Ball({
     required this.id,
     required this.currentPosition,
@@ -17,6 +22,9 @@ class Ball {
     required this.radius,
     this.isSelected = false,
     List<String>? connectedBallIds,
+    this.targetPosition,
+    this.isAnimating = false,
+    this.animationController,
   }) : connectedBallIds = connectedBallIds ?? [];
 
   /// Check if this ball is in its correct position
@@ -44,6 +52,33 @@ class Ball {
     connectedBallIds.remove(ballId);
   }
 
+  /// Get the current animated position (for smooth transitions)
+  Offset get animatedPosition {
+    if (isAnimating && targetPosition != null && animationController != null) {
+      final t = animationController!.value;
+
+      // Create a curved path for more visual appeal
+      final controlPoint = Offset(
+        (currentPosition.dx + targetPosition!.dx) / 2,
+        (currentPosition.dy + targetPosition!.dy) / 2 -
+            50, // Offset upward for curve
+      );
+
+      // Quadratic Bezier curve interpolation
+      final x =
+          (1 - t) * (1 - t) * currentPosition.dx +
+          2 * (1 - t) * t * controlPoint.dx +
+          t * t * targetPosition!.dx;
+      final y =
+          (1 - t) * (1 - t) * currentPosition.dy +
+          2 * (1 - t) * t * controlPoint.dy +
+          t * t * targetPosition!.dy;
+
+      return Offset(x, y);
+    }
+    return currentPosition;
+  }
+
   /// Create a copy of this ball with updated properties
   Ball copyWith({
     String? id,
@@ -53,6 +88,9 @@ class Ball {
     double? radius,
     bool? isSelected,
     List<String>? connectedBallIds,
+    Offset? targetPosition,
+    bool? isAnimating,
+    AnimationController? animationController,
   }) {
     return Ball(
       id: id ?? this.id,
@@ -62,6 +100,9 @@ class Ball {
       radius: radius ?? this.radius,
       isSelected: isSelected ?? this.isSelected,
       connectedBallIds: connectedBallIds ?? List.from(this.connectedBallIds),
+      targetPosition: targetPosition ?? this.targetPosition,
+      isAnimating: isAnimating ?? this.isAnimating,
+      animationController: animationController ?? this.animationController,
     );
   }
 

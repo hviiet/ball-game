@@ -20,12 +20,16 @@ class BallWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Use animated position if available, otherwise use current position
+    final position = ball.isAnimating
+        ? ball.animatedPosition
+        : ball.currentPosition;
+
     // Calculate relative position within the game board
     final relativeX =
-        (ball.currentPosition.dx / originalScreenSize.width) * boardSize.width;
+        (position.dx / originalScreenSize.width) * boardSize.width;
     final relativeY =
-        (ball.currentPosition.dy / originalScreenSize.height) *
-        boardSize.height;
+        (position.dy / originalScreenSize.height) * boardSize.height;
 
     // Ensure ball stays within board boundaries
     final clampedX = (relativeX - ball.radius).clamp(
@@ -37,27 +41,43 @@ class BallWidget extends StatelessWidget {
       boardSize.height - ball.radius * 2,
     );
 
+    // Calculate scale animation during swap
+    double scale = 1.0;
+    if (ball.isAnimating && ball.animationController != null) {
+      final t = ball.animationController!.value;
+      // Scale up slightly during the middle of the animation
+      scale = 1.0 + 0.2 * (1 - (2 * t - 1).abs());
+    } else if (ball.isSelected) {
+      scale = GameConstants.selectedBallScale;
+    }
+
     return Positioned(
       left: clampedX,
       top: clampedY,
       child: GestureDetector(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: GameConstants.selectionAnimationDuration,
-          width: ball.radius * 2,
-          height: ball.radius * 2,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: _getBallColor(),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
+        child: Transform.scale(
+          scale: scale,
+          child: AnimatedContainer(
+            duration: ball.isAnimating
+                ? GameConstants.swapAnimationDuration
+                : GameConstants.selectionAnimationDuration,
+            curve: ball.isAnimating ? Curves.easeInOut : Curves.easeInOut,
+            width: ball.radius * 2,
+            height: ball.radius * 2,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _getBallColor(),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Center(child: _buildBallContent()),
           ),
-          child: Center(child: _buildBallContent()),
         ),
       ),
     );

@@ -30,19 +30,22 @@ class ConnectionPainter extends CustomPainter {
 
       if (fromBall == null || toBall == null) continue;
 
+      // Use animated positions if available, otherwise use current positions
+      final fromPosition = fromBall.isAnimating
+          ? fromBall.animatedPosition
+          : fromBall.currentPosition;
+      final toPosition = toBall.isAnimating
+          ? toBall.animatedPosition
+          : toBall.currentPosition;
+
       // Calculate relative positions within the game board
       final fromX =
-          (fromBall.currentPosition.dx / originalScreenSize.width) *
-          boardSize.width;
+          (fromPosition.dx / originalScreenSize.width) * boardSize.width;
       final fromY =
-          (fromBall.currentPosition.dy / originalScreenSize.height) *
-          boardSize.height;
-      final toX =
-          (toBall.currentPosition.dx / originalScreenSize.width) *
-          boardSize.width;
+          (fromPosition.dy / originalScreenSize.height) * boardSize.height;
+      final toX = (toPosition.dx / originalScreenSize.width) * boardSize.width;
       final toY =
-          (toBall.currentPosition.dy / originalScreenSize.height) *
-          boardSize.height;
+          (toPosition.dy / originalScreenSize.height) * boardSize.height;
 
       // Determine line color based on connection state
       Color lineColor;
@@ -65,6 +68,11 @@ class ConnectionPainter extends CustomPainter {
         oldDelegate.ballMap != ballMap ||
         oldDelegate.showConnectionStates != showConnectionStates ||
         oldDelegate.boardSize != boardSize ||
-        oldDelegate.originalScreenSize != originalScreenSize;
+        oldDelegate.originalScreenSize != originalScreenSize ||
+        _hasAnimatingBalls();
+  }
+
+  bool _hasAnimatingBalls() {
+    return ballMap.values.any((ball) => ball.isAnimating);
   }
 }

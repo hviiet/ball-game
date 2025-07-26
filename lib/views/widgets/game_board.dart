@@ -58,16 +58,8 @@ class GameBoard extends StatelessWidget {
                 ),
               ),
 
-              // Draw balls
-              ...balls.map(
-                (ball) => BallWidget(
-                  ball: ball,
-                  onTap: () => onBallTapped(ball.id),
-                  isInCorrectPosition: ball.isInCorrectPosition,
-                  boardSize: boardSize,
-                  originalScreenSize: originalScreenSize,
-                ),
-              ),
+              // Draw balls with animation support
+              ...balls.map((ball) => _buildAnimatedBall(ball, boardSize)),
 
               // Phase indicator overlay
               if (currentPhase != GamePhase.playing) _buildPhaseOverlay(),
@@ -76,6 +68,31 @@ class GameBoard extends StatelessWidget {
         );
       },
     );
+  }
+
+  Widget _buildAnimatedBall(Ball ball, Size boardSize) {
+    if (ball.isAnimating && ball.animationController != null) {
+      return AnimatedBuilder(
+        animation: ball.animationController!,
+        builder: (context, child) {
+          return BallWidget(
+            ball: ball,
+            onTap: () => onBallTapped(ball.id),
+            isInCorrectPosition: ball.isInCorrectPosition,
+            boardSize: boardSize,
+            originalScreenSize: originalScreenSize,
+          );
+        },
+      );
+    } else {
+      return BallWidget(
+        ball: ball,
+        onTap: () => onBallTapped(ball.id),
+        isInCorrectPosition: ball.isInCorrectPosition,
+        boardSize: boardSize,
+        originalScreenSize: originalScreenSize,
+      );
+    }
   }
 
   Map<String, Ball> _createBallMap() {
