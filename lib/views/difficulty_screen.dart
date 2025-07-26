@@ -23,34 +23,36 @@ class _DifficultyScreenState extends State<DifficultyScreen>
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                'Ball Connection Puzzle',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue,
+      body: SingleChildScrollView(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'Ball Connection Puzzle',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Restore the correct positions of interconnected balls by analyzing connection patterns and strategically swapping ball positions.',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 48),
-              ...GameConstants.difficultyLevels.entries.map((entry) {
-                final difficulty = entry.key;
-                final config = entry.value;
-                return _buildDifficultyCard(context, difficulty, config);
-              }).toList(),
-            ],
+                const SizedBox(height: 16),
+                const Text(
+                  'Restore the correct positions of interconnected balls by analyzing connection patterns and strategically swapping ball positions.',
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 48),
+                ...GameConstants.difficultyLevels.entries.map((entry) {
+                  final difficulty = entry.key;
+                  final config = entry.value;
+                  return _buildDifficultyCard(context, difficulty, config);
+                }).toList(),
+              ],
+            ),
           ),
         ),
       ),
