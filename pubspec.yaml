@@ -1,0 +1,32 @@
+name: ball_game
+description: "A puzzle game where players need to restore the correct positions of interconnected balls by analyzing connection patterns and strategically swapping ball positions."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0-172.0.dev
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  provider: ^6.1.1          # For game state management
+  
+  # Graphics & Animation
+  flutter_animate: ^4.3.0   # For smooth animations
+  
+  # Math & Utilities
+  vector_math: ^2.1.4       # For geometric calculations
+  collection: ^1.18.0       # For advanced data structures
+  
+  # UI Components
+  flutter_staggered_animations: ^1.1.1  # For entrance animations
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
