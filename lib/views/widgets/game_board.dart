@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../models/ball.dart';
 import '../../models/connection.dart' as conn;
 import '../../models/game_state.dart';
-import '../../utils/constants.dart';
 import 'ball_widget.dart';
 import 'connection_painter.dart';
 
