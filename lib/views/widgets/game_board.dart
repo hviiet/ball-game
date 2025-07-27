@@ -72,7 +72,10 @@ class GameBoard extends StatelessWidget {
   bool _shouldShowConnectionStates() {
     // Show connection states during setup (to show correct configuration)
     // and during playing phase (to show current state)
-    return currentPhase == GamePhase.setup || currentPhase == GamePhase.playing;
+    // Also show during shuffle phase to display the preserved connection
+    return currentPhase == GamePhase.setup ||
+        currentPhase == GamePhase.playing ||
+        currentPhase == GamePhase.shuffle;
   }
 
   Widget _buildAnimatedBall(Ball ball, Size boardSize) {

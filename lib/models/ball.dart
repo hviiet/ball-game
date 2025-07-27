@@ -29,7 +29,7 @@ class Ball {
 
   /// Check if this ball is in its correct position
   bool get isInCorrectPosition {
-    return (currentPosition - originalPosition).distance < 5.0;
+    return (currentPosition - originalPosition).distance < 15.0;
   }
 
   /// Get the number of connections this ball has

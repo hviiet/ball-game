@@ -79,6 +79,9 @@ class GameViewModel extends ChangeNotifier {
     final shuffledPositions = GameLogic.shuffleBallPositions(_gameState.balls);
     GameLogic.applyShuffledPositions(_gameState.balls, shuffledPositions);
 
+    // Update connection states immediately after shuffling
+    _updateConnectionStates();
+
     Timer(GameConstants.shuffleAnimationDuration, () {
       _startPlayingPhase();
     });

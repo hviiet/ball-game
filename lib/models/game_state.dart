@@ -129,8 +129,8 @@ class GameState {
       final ball1 = balls.firstWhere((b) => b.id == connection.fromBallId);
       final ball2 = balls.firstWhere((b) => b.id == connection.toBallId);
 
-      // Check if the connection is correct (balls are in their original positions)
-      final isCorrect = ball1.isInCorrectPosition && ball2.isInCorrectPosition;
+      // Check if the connection is correct by comparing current positions with original positions
+      final isCorrect = _isConnectionCorrect(ball1, ball2);
 
       connections[i] = connection.copyWith(
         state: isCorrect
@@ -142,6 +142,19 @@ class GameState {
         correctConnections++;
       }
     }
+  }
+
+  /// Check if a connection is correct based on ball positions
+  bool _isConnectionCorrect(Ball ball1, Ball ball2) {
+    // Check if both balls are close to their original positions
+    final ball1Distance =
+        (ball1.currentPosition - ball1.originalPosition).distance;
+    final ball2Distance =
+        (ball2.currentPosition - ball2.originalPosition).distance;
+
+    // Use a tolerance of 15 pixels for "correct" position (increased for better detection)
+    const tolerance = 15.0;
+    return ball1Distance < tolerance && ball2Distance < tolerance;
   }
 
   /// Create a copy of this game state with updated properties
