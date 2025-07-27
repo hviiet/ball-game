@@ -394,36 +394,43 @@ class GameLogic {
 
   /// Shuffle ball positions while preserving connections and keeping at least one correct
   static List<Offset> shuffleBallPositions(List<Ball> balls) {
-    // Simple approach: find a ball with connections and keep it in place
+    // Find a ball with connections and one of its connected balls
     Ball? ballToKeep = null;
+    Ball? connectedBallToKeep = null;
+
     for (final ball in balls) {
       if (ball.connectedBallIds.isNotEmpty) {
         ballToKeep = ball;
+        // Find one of its connected balls
+        final connectedBallId = ball.connectedBallIds.first;
+        connectedBallToKeep = balls.firstWhere((b) => b.id == connectedBallId);
         break;
       }
     }
 
-    if (ballToKeep == null) {
+    if (ballToKeep == null || connectedBallToKeep == null) {
       // No balls with connections found, do normal shuffle
       final positions = balls.map((ball) => ball.currentPosition).toList();
       return GameHelpers.shufflePositions(positions);
     }
 
-    // Get the ball's index
+    // Get the indices of the balls to keep in place
     final ballIndex = balls.indexOf(ballToKeep);
-    if (ballIndex == -1) {
-      // Could not find ball index, do normal shuffle
+    final connectedBallIndex = balls.indexOf(connectedBallToKeep);
+
+    if (ballIndex == -1 || connectedBallIndex == -1) {
+      // Could not find ball indices, do normal shuffle
       final positions = balls.map((ball) => ball.currentPosition).toList();
       return GameHelpers.shufflePositions(positions);
     }
 
-    // Shuffle all positions except the one we want to keep
+    // Shuffle all positions except the two we want to keep
     final positions = balls.map((ball) => ball.currentPosition).toList();
     final positionsToShuffle = <Offset>[];
     final indicesToShuffle = <int>[];
 
     for (int i = 0; i < positions.length; i++) {
-      if (i != ballIndex) {
+      if (i != ballIndex && i != connectedBallIndex) {
         positionsToShuffle.add(positions[i]);
         indicesToShuffle.add(i);
       }
