@@ -12,6 +12,7 @@ class GameViewModel extends ChangeNotifier {
   Size _boardSize = Size.zero;
   bool _isInitialized = false;
   final TickerProvider _vsync;
+  final Set<AnimationController> _disposedControllers = {};
 
   GameViewModel(this._vsync)
     : _gameState = GameState(balls: [], connections: []);
@@ -212,7 +213,12 @@ class GameViewModel extends ChangeNotifier {
         animationController: null,
       );
     }
-    controller.dispose();
+
+    // Dispose controller only if not already disposed
+    if (!_disposedControllers.contains(controller)) {
+      controller.dispose();
+      _disposedControllers.add(controller);
+    }
 
     // Update connection states after both animations complete
     if (!_gameState.balls.any((b) => b.isAnimating)) {
@@ -259,7 +265,11 @@ class GameViewModel extends ChangeNotifier {
 
     // Dispose any active animation controllers
     for (final ball in _gameState.balls) {
-      ball.animationController?.dispose();
+      if (ball.animationController != null &&
+          !_disposedControllers.contains(ball.animationController)) {
+        ball.animationController!.dispose();
+        _disposedControllers.add(ball.animationController!);
+      }
     }
 
     final difficulty = _gameState.difficulty;
@@ -315,7 +325,11 @@ class GameViewModel extends ChangeNotifier {
 
     // Dispose animation controllers
     for (final ball in _gameState.balls) {
-      ball.animationController?.dispose();
+      if (ball.animationController != null &&
+          !_disposedControllers.contains(ball.animationController)) {
+        ball.animationController!.dispose();
+        _disposedControllers.add(ball.animationController!);
+      }
     }
 
     super.dispose();
