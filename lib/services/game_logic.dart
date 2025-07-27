@@ -14,6 +14,19 @@ class _Line {
   _Line(this.start, this.end);
 }
 
+/// Helper class for connection candidates
+class _ConnectionCandidate {
+  final Ball ball1;
+  final Ball ball2;
+  final double distance;
+
+  _ConnectionCandidate({
+    required this.ball1,
+    required this.ball2,
+    required this.distance,
+  });
+}
+
 class GameLogic {
   static final Random _random = Random();
 
@@ -100,7 +113,7 @@ class GameLogic {
     return balls;
   }
 
-  /// Generate connections between balls without crossings
+  /// Generate connections between balls without crossings - maximize connections
   static List<Connection> _generateNonCrossingConnections(
     List<Ball> balls,
     int minConnections,
@@ -129,21 +142,55 @@ class GameLogic {
       }
     }
 
-    // Then add additional random connections up to maxConnections
-    for (final ball in balls) {
-      final currentConnections = ball.connectionCount;
-      final maxAdditional = maxConnections - currentConnections;
+    // Then maximize connections using a greedy approach
+    // Create all possible connections and sort them by distance
+    final allPossibleConnections = <_ConnectionCandidate>[];
 
-      if (maxAdditional > 0) {
-        final additionalCount = _random.nextInt(maxAdditional + 1);
-        _addNonCrossingConnections(ball, ballMap, additionalCount, connections);
+    for (int i = 0; i < balls.length; i++) {
+      for (int j = i + 1; j < balls.length; j++) {
+        final ball1 = balls[i];
+        final ball2 = balls[j];
+
+        // Skip if already connected or if either ball is at max connections
+        if (ball1.isConnectedTo(ball2.id) ||
+            ball1.connectionCount >= maxConnections ||
+            ball2.connectionCount >= maxConnections) {
+          continue;
+        }
+
+        final distance = GameHelpers.calculateDistance(
+          ball1.currentPosition,
+          ball2.currentPosition,
+        );
+
+        allPossibleConnections.add(
+          _ConnectionCandidate(ball1: ball1, ball2: ball2, distance: distance),
+        );
+      }
+    }
+
+    // Sort by distance (closer connections first)
+    allPossibleConnections.sort((a, b) => a.distance.compareTo(b.distance));
+
+    // Add connections greedily, avoiding crossings
+    for (final candidate in allPossibleConnections) {
+      final connection = Connection(
+        fromBallId: candidate.ball1.id,
+        toBallId: candidate.ball2.id,
+      );
+
+      // Check if this connection would create crossings
+      if (!_wouldCreateCrossing(connection, connections, ballMap)) {
+        connections.add(connection);
+        candidate.ball1.addConnection(candidate.ball2.id);
+        candidate.ball2.addConnection(candidate.ball1.id);
       }
     }
 
     return connections;
   }
 
-  /// Add non-crossing connections to a ball
+  /// Add non-crossing connections to a ball - maximize connections
   static void _addNonCrossingConnections(
     Ball ball,
     Map<String, Ball> ballMap,
@@ -175,6 +222,7 @@ class GameLogic {
     final connectionsToAdd = min(count, availableBalls.length);
     final addedConnections = <Connection>[];
 
+    // Try to add as many non-crossing connections as possible
     for (int i = 0; i < connectionsToAdd; i++) {
       if (availableBalls.isEmpty) break;
 
@@ -182,6 +230,7 @@ class GameLogic {
       Ball? selectedBall;
       int ballIndex = -1;
 
+      // Try all available balls to find non-crossing connections
       for (int j = 0; j < availableBalls.length; j++) {
         final candidateBall = availableBalls[j];
         final candidateConnection = Connection(
@@ -202,10 +251,46 @@ class GameLogic {
         }
       }
 
-      // If no non-crossing connection found, just pick the closest one
+      // If no non-crossing connection found, try to find one that creates minimal crossings
       if (selectedBall == null && availableBalls.isNotEmpty) {
-        selectedBall = availableBalls[0];
-        ballIndex = 0;
+        // Find the ball that would create the fewest crossings
+        int minCrossings = double.maxFinite.toInt();
+        Ball? bestCandidate;
+        int bestIndex = -1;
+
+        for (int j = 0; j < availableBalls.length; j++) {
+          final candidateBall = availableBalls[j];
+          final candidateConnection = Connection(
+            fromBallId: ball.id,
+            toBallId: candidateBall.id,
+          );
+
+          // Count how many crossings this connection would create
+          int crossings = 0;
+          for (final existingConnection in connections) {
+            if (_wouldCreateCrossing(candidateConnection, [
+              existingConnection,
+            ], ballMap)) {
+              crossings++;
+            }
+          }
+          for (final addedConnection in addedConnections) {
+            if (_wouldCreateCrossing(candidateConnection, [
+              addedConnection,
+            ], ballMap)) {
+              crossings++;
+            }
+          }
+
+          if (crossings < minCrossings) {
+            minCrossings = crossings;
+            bestCandidate = candidateBall;
+            bestIndex = j;
+          }
+        }
+
+        selectedBall = bestCandidate;
+        ballIndex = bestIndex;
       }
 
       if (selectedBall != null) {

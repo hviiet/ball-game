@@ -5,7 +5,7 @@ class GameConstants {
   static const int minBalls = 20;
   static const int maxBalls = 50;
   static const int minConnectionsPerBall = 2;
-  static const int maxConnectionsPerBall = 4;
+  static const int maxConnectionsPerBall = 8;
 
   // Animation Durations
   static const Duration setupPhaseDuration = Duration(seconds: 3);
@@ -37,19 +37,19 @@ class GameConstants {
       'minBalls': 10,
       'maxBalls': 15,
       'minConnections': 2,
-      'maxConnections': 3,
+      'maxConnections': 6,
     },
     'medium': {
       'minBalls': 20,
       'maxBalls': 30,
       'minConnections': 3,
-      'maxConnections': 4,
+      'maxConnections': 8,
     },
     'hard': {
       'minBalls': 40,
       'maxBalls': 50,
       'minConnections': 4,
-      'maxConnections': 5,
+      'maxConnections': 10,
     },
   };
 }
