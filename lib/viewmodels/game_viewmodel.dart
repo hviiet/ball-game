@@ -13,6 +13,7 @@ class GameViewModel extends ChangeNotifier {
   bool _isInitialized = false;
   final TickerProvider _vsync;
   final Set<AnimationController> _disposedControllers = {};
+  bool _disposed = false;
 
   GameViewModel(this._vsync)
     : _gameState = GameState(balls: [], connections: []);
@@ -90,6 +91,8 @@ class GameViewModel extends ChangeNotifier {
 
   /// Start the playing phase
   void _startPlayingPhase() {
+    if (_disposed) return;
+
     _gameState = _gameState.copyWith(
       currentPhase: GamePhase.playing,
       startTime: DateTime.now(),
@@ -104,7 +107,8 @@ class GameViewModel extends ChangeNotifier {
     _gameTimer?.cancel();
     _gameTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_gameState.currentPhase == GamePhase.playing &&
-          !_gameState.isPaused) {
+          !_gameState.isPaused &&
+          !_disposed) {
         notifyListeners();
       }
     });
@@ -112,7 +116,9 @@ class GameViewModel extends ChangeNotifier {
 
   /// Handle ball tap
   void onBallTapped(String ballId) {
-    if (_gameState.currentPhase != GamePhase.playing || _gameState.isPaused) {
+    if (_disposed ||
+        _gameState.currentPhase != GamePhase.playing ||
+        _gameState.isPaused) {
       return;
     }
 
@@ -177,11 +183,15 @@ class GameViewModel extends ChangeNotifier {
 
       // Listen to animation updates
       controller1.addListener(() {
-        notifyListeners();
+        if (!_disposed) {
+          notifyListeners();
+        }
       });
 
       controller2.addListener(() {
-        notifyListeners();
+        if (!_disposed) {
+          notifyListeners();
+        }
       });
 
       // Complete the swap when animations finish
@@ -198,12 +208,16 @@ class GameViewModel extends ChangeNotifier {
       });
 
       _gameState = _gameState.copyWith(moveCount: _gameState.moveCount + 1);
-      notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+      }
     }
   }
 
   /// Complete the swap after animation
   void _completeSwap(int ballIndex, AnimationController controller) {
+    if (_disposed) return;
+
     final ball = _gameState.balls[ballIndex];
     if (ball.targetPosition != null) {
       _gameState.balls[ballIndex] = ball.copyWith(
@@ -238,6 +252,8 @@ class GameViewModel extends ChangeNotifier {
 
   /// Handle game won
   void _onGameWon() {
+    if (_disposed) return;
+
     _gameState = _gameState.copyWith(currentPhase: GamePhase.victory);
     _gameTimer?.cancel();
     notifyListeners();
@@ -245,22 +261,28 @@ class GameViewModel extends ChangeNotifier {
 
   /// Pause the game
   void pauseGame() {
-    if (_gameState.currentPhase == GamePhase.playing) {
-      _gameState = _gameState.copyWith(isPaused: true);
-      notifyListeners();
+    if (_disposed || _gameState.currentPhase != GamePhase.playing) {
+      return;
     }
+
+    _gameState = _gameState.copyWith(isPaused: true);
+    notifyListeners();
   }
 
   /// Resume the game
   void resumeGame() {
-    if (_gameState.currentPhase == GamePhase.playing) {
-      _gameState = _gameState.copyWith(isPaused: false);
-      notifyListeners();
+    if (_disposed || _gameState.currentPhase != GamePhase.playing) {
+      return;
     }
+
+    _gameState = _gameState.copyWith(isPaused: false);
+    notifyListeners();
   }
 
   /// Restart the game
   void restartGame() {
+    if (_disposed) return;
+
     _gameTimer?.cancel();
 
     // Dispose any active animation controllers
@@ -321,6 +343,7 @@ class GameViewModel extends ChangeNotifier {
   /// Dispose resources
   @override
   void dispose() {
+    _disposed = true;
     _gameTimer?.cancel();
 
     // Dispose animation controllers
