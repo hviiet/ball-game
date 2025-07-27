@@ -187,7 +187,56 @@ class GameLogic {
       }
     }
 
+    // Ensure all balls have at least one connection (fallback for isolated balls)
+    _ensureAllBallsConnected(balls, connections, ballMap);
+
     return connections;
+  }
+
+  /// Ensure all balls have at least one connection (fallback for isolated balls)
+  static void _ensureAllBallsConnected(
+    List<Ball> balls,
+    List<Connection> connections,
+    Map<String, Ball> ballMap,
+  ) {
+    // Find balls with no connections
+    final isolatedBalls = balls
+        .where((ball) => ball.connectionCount == 0)
+        .toList();
+
+    if (isolatedBalls.isEmpty) return;
+
+    // For each isolated ball, find the closest ball (with or without connections)
+    for (final isolatedBall in isolatedBalls) {
+      Ball? closestBall;
+      double minDistance = double.maxFinite;
+
+      for (final ball in balls) {
+        if (ball.id == isolatedBall.id) continue;
+
+        final distance = GameHelpers.calculateDistance(
+          isolatedBall.currentPosition,
+          ball.currentPosition,
+        );
+
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestBall = ball;
+        }
+      }
+
+      // Connect the isolated ball to the closest ball
+      if (closestBall != null) {
+        final connection = Connection(
+          fromBallId: isolatedBall.id,
+          toBallId: closestBall.id,
+        );
+
+        connections.add(connection);
+        isolatedBall.addConnection(closestBall.id);
+        closestBall.addConnection(isolatedBall.id);
+      }
+    }
   }
 
   /// Add non-crossing connections to a ball - maximize connections
@@ -251,68 +300,30 @@ class GameLogic {
         }
       }
 
-      // If no non-crossing connection found, try to find one that creates minimal crossings
-      if (selectedBall == null && availableBalls.isNotEmpty) {
-        // Find the ball that would create the fewest crossings
-        int minCrossings = double.maxFinite.toInt();
-        Ball? bestCandidate;
-        int bestIndex = -1;
-
-        for (int j = 0; j < availableBalls.length; j++) {
-          final candidateBall = availableBalls[j];
-          final candidateConnection = Connection(
-            fromBallId: ball.id,
-            toBallId: candidateBall.id,
-          );
-
-          // Count how many crossings this connection would create
-          int crossings = 0;
-          for (final existingConnection in connections) {
-            if (_wouldCreateCrossing(candidateConnection, [
-              existingConnection,
-            ], ballMap)) {
-              crossings++;
-            }
-          }
-          for (final addedConnection in addedConnections) {
-            if (_wouldCreateCrossing(candidateConnection, [
-              addedConnection,
-            ], ballMap)) {
-              crossings++;
-            }
-          }
-
-          if (crossings < minCrossings) {
-            minCrossings = crossings;
-            bestCandidate = candidateBall;
-            bestIndex = j;
-          }
-        }
-
-        selectedBall = bestCandidate;
-        ballIndex = bestIndex;
+      // If no non-crossing connection found, skip this connection
+      // We prioritize clean connections over quantity
+      if (selectedBall == null) {
+        continue;
       }
 
-      if (selectedBall != null) {
-        final connection = Connection(
-          fromBallId: ball.id,
-          toBallId: selectedBall.id,
-        );
+      final connection = Connection(
+        fromBallId: ball.id,
+        toBallId: selectedBall.id,
+      );
 
-        connections.add(connection);
-        addedConnections.add(connection);
+      connections.add(connection);
+      addedConnections.add(connection);
 
-        // Update ball connection lists
-        ball.addConnection(selectedBall.id);
-        selectedBall.addConnection(ball.id);
+      // Update ball connection lists
+      ball.addConnection(selectedBall.id);
+      selectedBall.addConnection(ball.id);
 
-        // Remove the selected ball from available list
-        availableBalls.removeAt(ballIndex);
-      }
+      // Remove the selected ball from available list
+      availableBalls.removeAt(ballIndex);
     }
   }
 
-  /// Check if adding a connection would create crossings
+  /// Check if adding a connection would create crossings or pass through balls
   static bool _wouldCreateCrossing(
     Connection newConnection,
     List<Connection> existingConnections,
@@ -324,6 +335,16 @@ class GameLogic {
     if (fromBall == null || toBall == null) return false;
 
     final newLine = _Line(fromBall.currentPosition, toBall.currentPosition);
+
+    // Check if the line passes through any ball (except the endpoints)
+    if (_linePassesThroughBall(
+      newLine,
+      ballMap,
+      newConnection.fromBallId,
+      newConnection.toBallId,
+    )) {
+      return true;
+    }
 
     for (final existingConnection in existingConnections) {
       final existingFromBall = ballMap[existingConnection.fromBallId];
@@ -350,6 +371,70 @@ class GameLogic {
     }
 
     return false;
+  }
+
+  /// Check if a line passes through any ball (except the specified endpoints)
+  static bool _linePassesThroughBall(
+    _Line line,
+    Map<String, Ball> ballMap,
+    String excludeBallId1,
+    String excludeBallId2,
+  ) {
+    for (final ball in ballMap.values) {
+      // Skip the endpoint balls
+      if (ball.id == excludeBallId1 || ball.id == excludeBallId2) {
+        continue;
+      }
+
+      // Check if the ball's center is close to the line segment
+      // Use a smaller tolerance to allow more connections
+      if (_pointToLineDistance(line.start, line.end, ball.currentPosition) <
+          GameConstants.ballRadius * 0.8) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Calculate the distance from a point to a line segment
+  static double _pointToLineDistance(
+    Offset lineStart,
+    Offset lineEnd,
+    Offset point,
+  ) {
+    final A = point.dx - lineStart.dx;
+    final B = point.dy - lineStart.dy;
+    final C = lineEnd.dx - lineStart.dx;
+    final D = lineEnd.dy - lineStart.dy;
+
+    final dot = A * C + B * D;
+    final lenSq = C * C + D * D;
+
+    if (lenSq == 0) {
+      // Line segment is actually a point
+      return sqrt(
+        (point.dx - lineStart.dx) * (point.dx - lineStart.dx) +
+            (point.dy - lineStart.dy) * (point.dy - lineStart.dy),
+      );
+    }
+
+    final param = dot / lenSq;
+
+    double xx, yy;
+    if (param < 0) {
+      xx = lineStart.dx;
+      yy = lineStart.dy;
+    } else if (param > 1) {
+      xx = lineEnd.dx;
+      yy = lineEnd.dy;
+    } else {
+      xx = lineStart.dx + param * C;
+      yy = lineStart.dy + param * D;
+    }
+
+    final dx = point.dx - xx;
+    final dy = point.dy - yy;
+    return sqrt(dx * dx + dy * dy);
   }
 
   /// Check if two line segments intersect
