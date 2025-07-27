@@ -20,10 +20,6 @@ class ConnectionPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..strokeWidth = GameConstants.connectionLineWidth
-      ..strokeCap = StrokeCap.round;
-
     for (final connection in connections) {
       final fromBall = ballMap[connection.fromBallId];
       final toBall = ballMap[connection.toBallId];
@@ -55,10 +51,30 @@ class ConnectionPainter extends CustomPainter {
         lineColor = GameConstants.neutralConnectionColor;
       }
 
-      paint.color = lineColor;
+      // Draw glow effect (outer glow)
+      final glowPaint = Paint()
+        ..strokeWidth = GameConstants.connectionLineWidth + 4.0
+        ..strokeCap = StrokeCap.round
+        ..color = lineColor.withOpacity(0.3)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
 
-      // Draw the connection line
-      canvas.drawLine(Offset(fromX, fromY), Offset(toX, toY), paint);
+      canvas.drawLine(Offset(fromX, fromY), Offset(toX, toY), glowPaint);
+
+      // Draw main line with opacity
+      final mainPaint = Paint()
+        ..strokeWidth = GameConstants.connectionLineWidth
+        ..strokeCap = StrokeCap.round
+        ..color = lineColor.withOpacity(0.8);
+
+      canvas.drawLine(Offset(fromX, fromY), Offset(toX, toY), mainPaint);
+
+      // Draw inner highlight for better definition
+      final highlightPaint = Paint()
+        ..strokeWidth = GameConstants.connectionLineWidth - 1.0
+        ..strokeCap = StrokeCap.round
+        ..color = lineColor.withOpacity(0.9);
+
+      canvas.drawLine(Offset(fromX, fromY), Offset(toX, toY), highlightPaint);
     }
   }
 
